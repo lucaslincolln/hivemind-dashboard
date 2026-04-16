@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beehive HiveMind — Lifecycle Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1117;
+    --bg3: #161920;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.15);
+    --text: #e8eaf0;
+    --text-muted: #6b7280;
+    --text-dim: #9ca3af;
+    --honey: #f5a623;
+    --honey-dim: rgba(245,166,35,0.15);
+    --state-integrado: #4b5563;
+    --state-ativo: #3b82f6;
+    --state-recorrente: #16a34a;
+    --state-monitoria: #eab308;
+    --state-sleeping: #f97316;
+    --state-winback: #9333ea;
+    --state-churn: #374151;
+    --state-bloqueado: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- HEADER ---- */
+  .header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 58px;
+    background: rgba(10,12,16,0.97);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 100;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .logo-hex {
+    width: 30px; height: 30px;
+    background: var(--honey);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #000;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .logo-text { color: var(--text); }
+  .logo-sub { color: var(--honey); }
+
+  .header-divider {
+    width: 1px; height: 24px;
+    background: var(--border);
+  }
+
+  .header-date {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.35);
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 11px;
+    color: #fca5a5;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    animation: pulse-border 2.5s infinite;
+    transition: background 0.2s;
+  }
+  .alert-banner:hover { background: rgba(239,68,68,0.18); }
+
+  @keyframes pulse-border {
+    0%, 100% { border-color: rgba(239,68,68,0.35); }
+    50% { border-color: rgba(239,68,68,0.75); }
+  }
+
+  .profile-select {
+    background: var(--bg3);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    outline: none;
+    min-width: 190px;
+  }
+  .profile-select:focus { border-color: var(--honey); }
+
+  /* ---- FILTER BAR ---- */
+  .filter-bar {
+    position: fixed;
+    top: 58px; left: 0; right: 0;
+    height: 50px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 10px;
+    z-index: 99;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .filter-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .filter-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 6px;
+    padding: 4px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .filter-btn.active {
+    background: var(--honey-dim);
+    border-color: var(--honey);
+    color: var(--honey);
+    font-weight: 600;
+  }
+  .filter-btn:hover:not(.active) { border-color: var(--border-bright); color: var(--text); }
+
+  .filter-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .filter-input:focus { border-color: var(--border-bright); }
+  .filter-input::placeholder { color: var(--text-muted); }
+
+  .export-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--text-dim);
+    border-radius: 6px;
+    padding: 5px 16px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    transition: all 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .export-btn:hover { border-color: var(--honey); color: var(--honey); }
+
+  /* ---- MAIN ---- */
+  .main {
+    margin-top: 108px;
+    padding: 24px;
+    max-width: 1440px;
+    margin-left: auto;
+    margin-right: auto;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+
+  /* ---- GRID ---- */
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+  @media (max-width: 1200px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .header { padding: 0 14px; }
+    .main { padding: 14px; }
+    .filter-bar { padding: 0 14px; }
+    .alert-banner { display: none; }
+  }
+
+  /* ---- CARDS ---- */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-bright); }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+  }
+
+  .card-icon { font-size: 18px; opacity: 0.75; }
+  .card-update { font-size: 9px; color: var(--text-muted); font-family: 'Space Mono', monospace; }
+
+  .big-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+  }
+  .big-number-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .change-positive { color: #4ade80; font-size: 13px; font-weight: 600; }
+  .change-negative { color: #f87171; font-size: 13px; font-weight: 600; }
+
+  /* ---- SECTION TITLES ---- */
+  .section-title {
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: var(--honey);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ---- STATE BADGES ---- */
+  .state-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 4px;
+    padding: 2px 9px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .state-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .badge-integrado { background: rgba(75,85,99,0.3); color: #9ca3af; }
+  .badge-ativo { background: rgba(59,130,246,0.2); color: #60a5fa; }
+  .badge-recorrente { background: rgba(22,163,74,0.2); color: #4ade80; }
+  .badge-monitoria { background: rgba(234,179,8,0.2); color: #fbbf24; }
+  .badge-sleeping { background: rgba(249,115,22,0.2); color: #fb923c; }
+  .badge-winback { background: rgba(147,51,234,0.2); color: #c084fc; }
+  .badge-churn { background: rgba(55,65,81,0.3); color: #6b7280; }
+  .badge-bloqueado { background: rgba(239,68,68,0.2); color: #f87171; }
+
+  /* ---- FUNNEL ---- */
+  .funnel-container { display: flex; flex-direction: column; gap: 6px; }
+  .funnel-row { display: flex; align-items: center; gap: 10px; }
+  .funnel-label {
+    width: 90px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    text-align: right;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .funnel-bar-wrap { flex: 1; height: 22px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+  .funnel-bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: rgba(0,0,0,0.85);
+    min-width: 36px;
+    transition: width 1.2s cubic-bezier(.16,1,.3,1);
+  }
+
+  /* ---- BAR CHART ---- */
+  .bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 90px; margin-top: 8px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; }
+  .bar-label { font-size: 9px; font-family: 'Space Mono', monospace; color: var(--text-muted); }
+
+  /* ---- TABLES ---- */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    text-align: left;
+    padding: 9px 14px;
+    background: var(--bg3);
+    color: var(--text-muted);
+    font-size: 9px;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table th:hover { color: var(--text); }
+  .data-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    vertical-align: middle;
+  }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .row-urgent td { background: rgba(249,115,22,0.05) !important; }
+  .row-critical td { background: rgba(239,68,68,0.05) !important; }
+
+  /* ---- PRIORITY ---- */
+  .priority-high { color: #f87171; font-weight: 700; }
+  .priority-med { color: #fbbf24; font-weight: 600; }
+  .priority-low { color: #4ade80; }
+
+  /* ---- BUTTONS ---- */
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 5px 13px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--honey); color: #000; }
+  .btn-primary:hover { background: #f0a020; }
+  .btn-secondary { background: var(--bg3); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--border-bright); color: var(--text); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-purple { background: rgba(147,51,234,0.12); color: #c084fc; border: 1px solid rgba(147,51,234,0.3); }
+  .btn-purple:hover { background: rgba(147,51,234,0.22); }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ---- TABS ---- */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tab {
+    padding: 9px 22px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .tab.active { color: var(--honey); border-bottom-color: var(--honey); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ---- SCROLL AREA ---- */
+  .scroll-area { overflow-y: auto; max-height: 360px; }
+  .scroll-area::-webkit-scrollbar { width: 4px; }
+  .scroll-area::-webkit-scrollbar-track { background: transparent; }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  /* ---- FORECAST ---- */
+  .forecast-card {
+    background: linear-gradient(135deg, rgba(147,51,234,0.07), rgba(245,166,35,0.04));
+    border: 1px solid rgba(147,51,234,0.22);
+    border-radius: 12px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .forecast-card::after {
+    content: 'HIVEMIND FORECAST';
+    position: absolute;
+    top: 14px; right: 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: rgba(147,51,234,0.4);
+    letter-spacing: 0.18em;
+  }
+  .forecast-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  @media (max-width: 768px) { .forecast-grid { grid-template-columns: 1fr; } }
+  .forecast-item {
+    background: rgba(0,0,0,0.25);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .forecast-number { font-family: 'Space Mono', monospace; font-size: 36px; font-weight: 700; }
+  .forecast-label { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+  .forecast-sub { font-size: 10px; color: var(--text-muted); margin-top: 4px; opacity: 0.7; }
+
+  /* ---- PROBABILITY ---- */
+  .prob-bar { height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+  .prob-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ef4444, #eab308, #22c55e); }
+  .score { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 4px; }
+  .score-high { background: rgba(34,197,94,0.15); color: #4ade80; }
+  .score-mid { background: rgba(234,179,8,0.15); color: #fbbf24; }
+  .score-low { background: rgba(239,68,68,0.15); color: #f87171; }
+
+  /* ---- ALERTS ---- */
+  .alert-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: 8px;
+    background: rgba(239,68,68,0.07);
+    border: 1px solid rgba(239,68,68,0.18);
+    margin-bottom: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .alert-item:hover { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.11); }
+  .alert-item.warn {
+    background: rgba(234,179,8,0.07);
+    border-color: rgba(234,179,8,0.2);
+  }
+  .alert-item.warn:hover { border-color: rgba(234,179,8,0.45); }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: blink 1.6s infinite; flex-shrink: 0; }
+  .alert-dot.warn { background: #fbbf24; }
+  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
+
+  /* ---- MATRIX ---- */
+  .matrix { border-collapse: collapse; font-size: 11px; width: 100%; }
+  .matrix th, .matrix td { border: 1px solid var(--border); padding: 7px 11px; text-align: center; font-family: 'Space Mono', monospace; font-size: 9px; }
+  .matrix th { background: var(--bg3); color: var(--text-muted); text-transform: uppercase; }
+  .matrix td { color: var(--text-dim); }
+  .matrix-high { background: rgba(34,197,94,0.12); color: #4ade80; font-weight: 700; }
+  .matrix-mid { background: rgba(234,179,8,0.08); color: #fbbf24; }
+  .matrix-low { background: rgba(55,65,81,0.15); color: #4b5563; }
+
+  /* ---- TREND ---- */
+  .trend-up { color: #f87171; font-weight: 600; }
+  .trend-down { color: #4ade80; font-weight: 600; }
+  .trend-stable { color: var(--text-muted); }
+
+  /* ---- DAYS PILL ---- */
+  .days-pill { display: inline-block; border-radius: 20px; padding: 2px 11px; font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; }
+  .days-urgent { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .days-warning { background: rgba(249,115,22,0.18); color: #fb923c; border: 1px solid rgba(249,115,22,0.4); }
+  .days-ok { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.28); }
+
+  /* ---- MINI KPI STRIP ---- */
+  .kpi-strip {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .kpi-chip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 140px;
+  }
+  .kpi-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .kpi-val { font-family: 'Space Mono', monospace; font-size: 20px; font-weight: 700; }
+  .kpi-lbl { font-size: 11px; color: var(--text-muted); }
+
+  /* ---- NOTIFICATION TOAST ---- */
+  .notify {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--bg3);
+    border: 1px solid var(--honey);
+    border-radius: 10px;
+    padding: 13px 20px;
+    font-size: 12px;
+    color: var(--honey);
+    z-index: 9999;
+    font-family: 'Space Mono', monospace;
+    transform: translateX(250px);
+    opacity: 0;
+    transition: all 0.32s cubic-bezier(.16,1,.3,1);
+    max-width: 320px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .notify.show { transform: translateX(0); opacity: 1; }
+
+  /* ---- PROGRESS BARS ---- */
+  .progress-row { margin-bottom: 14px; }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 11px; color: var(--text-dim); }
+  .progress-bar { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; }
+
+  /* ---- ANIMATION ---- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-in { animation: fadeUp 0.4s ease forwards; }
+  .animate-in:nth-child(1) { animation-delay: 0.05s; }
+  .animate-in:nth-child(2) { animation-delay: 0.1s; }
+  .animate-in:nth-child(3) { animation-delay: 0.15s; }
+  .animate-in:nth-child(4) { animation-delay: 0.2s; }
+
+  /* ---- FOOTER STATUS ---- */
+  .status-bar {
+    margin-top: 32px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+  }
+  .status-dot-live { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; animation: blink 2s infinite; }
+</style>
+</head>
+<body>
+
+<div class="notify" id="notify"></div>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-hex">B</div>
+    <div><span class="logo-text">Beehive </span><span class="logo-sub">HiveMind</span></div>
+  </div>
+  <div class="header-divider"></div>
+  <div class="header-date" id="current-date"></div>
+
+  <div class="alert-banner" onclick="showNotify('⚠️ Ver sellers: EletroFast, BeautyShop Pro, StartupFlow')">
+    🔴 &nbsp;3 ALERTAS CRÍTICOS
+  </div>
+
+  <div class="header-right">
+    <select class="profile-select" id="profile-select" onchange="switchProfile(this.value)">
+      <option value="executivo">👑 Acesso Executivo</option>
+      <option value="cs">🤝 Acesso CS</option>
+      <option value="comercial">💼 Acesso Comercial</option>
+      <option value="risco">🛡️ Acesso Risco/Fraud</option>
+      <option value="produto">📊 Acesso Produto/Dados</option>
+    </select>
+  </div>
+</div>
+
+<!-- ===== FILTER BAR ===== -->
+<div class="filter-bar">
+  <span class="filter-label">Segmento:</span>
+  <button class="filter-btn active" onclick="setSegment(this,'todos')">Todos</button>
+  <button class="filter-btn" onclick="setSegment(this,'drop')">Dropshipping</button>
+  <button class="filter-btn" onclick="setSegment(this,'b2b')">B2B / SaaS</button>
+
+  <span class="filter-label" style="margin-left:10px">De:</span>
+  <input type="date" class="filter-input" style="width:130px" value="2024-12-01">
+  <span style="color:var(--text-muted);font-size:12px">→</span>
+  <input type="date" class="filter-input" style="width:130px" value="2024-12-31">
+
+  <input type="text" class="filter-input" style="width:200px" placeholder="🔍 Buscar seller..." oninput="filterSearch(this.value)">
+  <button class="export-btn" onclick="showNotify('📥 Exportando CSV... Aguarde.')">⬇ EXPORTAR CSV</button>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div class="main" id="main-content"></div>
+
+<script>
+// =============================================
+// MOCK DATA
+// =============================================
+const sellers = [
+  { id:1,  name:'ModaMais Ltda',       segment:'drop', state:'recorrente', cbRate90:1.2, cbRate30:0.9, disputeRate:0.08, transactions30:180, revenue30:85000, daysSinceTx:0,  daysInState:45,  contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:82000, fraudEvidence:false, inadimplencia:false },
+  { id:2,  name:'TechStore Express',   segment:'drop', state:'sleeping',   cbRate90:1.1, cbRate30:0.8, disputeRate:0.05, transactions30:2,   revenue30:3200,  daysSinceTx:38, daysInState:38,  contactAttempts:3, lastContact:'2024-12-10', sleepReason:'inatividade',    blockReason:null,          blockDate:null,         avgRevenue3m:48000, fraudEvidence:false, inadimplencia:false },
+  { id:3,  name:'BeautyShop Pro',      segment:'drop', state:'monitoria',  cbRate90:2.8, cbRate30:2.1, disputeRate:0.18, transactions30:45,  revenue30:22000, daysSinceTx:0,  daysInState:12,  contactAttempts:1, lastContact:'2024-12-15', sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:25000, fraudEvidence:false, inadimplencia:false },
+  { id:4,  name:'Gadgets Brasil',      segment:'drop', state:'winback',    cbRate90:1.5, cbRate30:0.9, disputeRate:0.06, transactions30:0,   revenue30:0,     daysSinceTx:65, daysInState:8,   contactAttempts:5, lastContact:'2024-12-12', sleepReason:'queda_faturamento', blockReason:null,       blockDate:null,         avgRevenue3m:67000, fraudEvidence:false, inadimplencia:false },
+  { id:5,  name:'CasaDecor Plus',      segment:'drop', state:'bloqueado',  cbRate90:5.2, cbRate30:6.1, disputeRate:0.45, transactions30:0,   revenue30:0,     daysSinceTx:90, daysInState:20,  contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:'chargeback_alto', blockDate:'2024-11-20', avgRevenue3m:31000, fraudEvidence:false, inadimplencia:false },
+  { id:6,  name:'SportsFit Shop',      segment:'drop', state:'ativo',      cbRate90:0.5, cbRate30:0.3, disputeRate:0.02, transactions30:28,  revenue30:18000, daysSinceTx:0,  daysInState:90,  contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:16000, fraudEvidence:false, inadimplencia:false },
+  { id:7,  name:'FashionHub Online',   segment:'drop', state:'churn',      cbRate90:0.8, cbRate30:0.5, disputeRate:0.03, transactions30:0,   revenue30:0,     daysSinceTx:95, daysInState:30,  contactAttempts:8, lastContact:'2024-11-30', sleepReason:'inatividade',    blockReason:null,          blockDate:null,         avgRevenue3m:41000, fraudEvidence:false, inadimplencia:false },
+  { id:8,  name:'PetLovers Store',     segment:'drop', state:'sleeping',   cbRate90:0.9, cbRate30:0.7, disputeRate:0.04, transactions30:0,   revenue30:0,     daysSinceTx:43, daysInState:43,  contactAttempts:1, lastContact:'2024-12-14', sleepReason:'queda_faturamento', blockReason:null,       blockDate:null,         avgRevenue3m:28000, fraudEvidence:false, inadimplencia:false },
+  { id:9,  name:'EletroFast',          segment:'drop', state:'monitoria',  cbRate90:3.4, cbRate30:4.1, disputeRate:0.22, transactions30:31,  revenue30:15000, daysSinceTx:0,  daysInState:25,  contactAttempts:2, lastContact:'2024-12-08', sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:18000, fraudEvidence:true,  inadimplencia:false },
+  { id:10, name:'Naturais Org',        segment:'drop', state:'integrado',  cbRate90:0,   cbRate30:0,   disputeRate:0,    transactions30:1,   revenue30:800,   daysSinceTx:2,  daysInState:5,   contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:0,     fraudEvidence:false, inadimplencia:false },
+  { id:11, name:'SaaSPay Corp',        segment:'b2b',  state:'recorrente', cbRate90:0.8, cbRate30:0.5, disputeRate:0.05, transactions30:55,  revenue30:42000, daysSinceTx:0,  daysInState:120, contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:40000, fraudEvidence:false, inadimplencia:false },
+  { id:12, name:'CloudTech AI',        segment:'b2b',  state:'sleeping',   cbRate90:1.0, cbRate30:0.8, disputeRate:0.06, transactions30:0,   revenue30:0,     daysSinceTx:45, daysInState:45,  contactAttempts:4, lastContact:'2024-12-09', sleepReason:'queda_faturamento', blockReason:null,       blockDate:null,         avgRevenue3m:35000, fraudEvidence:false, inadimplencia:false },
+  { id:13, name:'AgênciaTOP Digital',  segment:'b2b',  state:'ativo',      cbRate90:0.4, cbRate30:0.3, disputeRate:0.03, transactions30:12,  revenue30:28000, daysSinceTx:0,  daysInState:60,  contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:25000, fraudEvidence:false, inadimplencia:false },
+  { id:14, name:'DataSync Solutions',  segment:'b2b',  state:'monitoria',  cbRate90:1.8, cbRate30:2.0, disputeRate:0.12, transactions30:18,  revenue30:19000, daysSinceTx:0,  daysInState:8,   contactAttempts:1, lastContact:'2024-12-16', sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:21000, fraudEvidence:false, inadimplencia:false },
+  { id:15, name:'NexGen Software',     segment:'b2b',  state:'winback',    cbRate90:0.9, cbRate30:0.6, disputeRate:0.04, transactions30:0,   revenue30:0,     daysSinceTx:70, daysInState:22,  contactAttempts:6, lastContact:'2024-12-05', sleepReason:'inatividade',    blockReason:null,          blockDate:null,         avgRevenue3m:52000, fraudEvidence:false, inadimplencia:false },
+  { id:16, name:'StartupFlow',         segment:'b2b',  state:'bloqueado',  cbRate90:5.8, cbRate30:6.2, disputeRate:0.55, transactions30:0,   revenue30:0,     daysSinceTx:60, daysInState:15,  contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:'fraude',      blockDate:'2024-12-01', avgRevenue3m:18000, fraudEvidence:true,  inadimplencia:true  },
+  { id:17, name:'B2BConnect',          segment:'b2b',  state:'churn',      cbRate90:0.6, cbRate30:0.4, disputeRate:0.02, transactions30:0,   revenue30:0,     daysSinceTx:100,daysInState:35,  contactAttempts:9, lastContact:'2024-11-25', sleepReason:'inatividade',    blockReason:null,          blockDate:null,         avgRevenue3m:29000, fraudEvidence:false, inadimplencia:false },
+  { id:18, name:'TechBridge Inc',      segment:'b2b',  state:'recorrente', cbRate90:0.3, cbRate30:0.2, disputeRate:0.01, transactions30:89,  revenue30:71000, daysSinceTx:0,  daysInState:200, contactAttempts:0, lastContact:null,         sleepReason:null,             blockReason:null,          blockDate:null,         avgRevenue3m:68000, fraudEvidence:false, inadimplencia:false },
+];
+
+const monthlyData = [
+  {m:'Jan', recorrente:41, monitoria:6, sleeping:8, winback:5, churn:3, bloqueado:2},
+  {m:'Fev', recorrente:43, monitoria:5, sleeping:7, winback:6, churn:4, bloqueado:2},
+  {m:'Mar', recorrente:45, monitoria:7, sleeping:9, winback:4, churn:3, bloqueado:3},
+  {m:'Abr', recorrente:44, monitoria:8, sleeping:11, winback:5, churn:5, bloqueado:2},
+  {m:'Mai', recorrente:46, monitoria:6, sleeping:8, winback:6, churn:4, bloqueado:3},
+  {m:'Jun', recorrente:48, monitoria:5, sleeping:7, winback:5, churn:3, bloqueado:2},
+  {m:'Jul', recorrente:47, monitoria:9, sleeping:10, winback:7, churn:6, bloqueado:4},
+  {m:'Ago', recorrente:49, monitoria:7, sleeping:9, winback:6, churn:4, bloqueado:3},
+  {m:'Set', recorrente:51, monitoria:6, sleeping:8, winback:5, churn:3, bloqueado:2},
+  {m:'Out', recorrente:50, monitoria:8, sleeping:11, winback:8, churn:5, bloqueado:3},
+  {m:'Nov', recorrente:52, monitoria:9, sleeping:12, winback:7, churn:6, bloqueado:4},
+  {m:'Dez', recorrente:54, monitoria:7, sleeping:10, winback:6, churn:4, bloqueado:3},
+];
+
+// =============================================
+// UTILS
+// =============================================
+const stateOrder = ['bloqueado','monitoria','churn','sleeping','winback','recorrente','ativo','integrado'];
+const stateLabels = {integrado:'Integrado',ativo:'Ativo',recorrente:'Recorrente',monitoria:'Monitoria',sleeping:'Sleeping',winback:'Winback',churn:'Churn',bloqueado:'Bloqueado'};
+const stateColors = {integrado:'#4b5563',ativo:'#3b82f6',recorrente:'#16a34a',monitoria:'#eab308',sleeping:'#f97316',winback:'#9333ea',churn:'#374151',bloqueado:'#ef4444'};
+
+function stateCounts() {
+  const c = {};
+  stateOrder.forEach(s => { c[s] = sellers.filter(x => x.state === s).length; });
+  return c;
+}
+
+function stateBadge(state) {
+  return `<span class="state-badge badge-${state}"><span class="state-dot" style="background:${stateColors[state]}"></span>${stateLabels[state]||state}</span>`;
+}
+
+function daysPill(days) {
+  const cls = days <= 5 ? 'days-urgent' : days <= 10 ? 'days-warning' : 'days-ok';
+  return `<span class="days-pill ${cls}">${days}d restantes</span>`;
+}
+
+function cbGravity(rate, seg) {
+  const thr = seg === 'b2b' ? 1.5 : 2;
+  if (rate >= thr * 1.5) return `<span class="priority-high">● ALTA (${rate}%)</span>`;
+  if (rate >= thr)       return `<span class="priority-med">● MÉDIA (${rate}%)</span>`;
+  return `<span class="priority-low">● BAIXA (${rate}%)</span>`;
+}
+
+function formatBRL(v) { return 'R$ ' + Number(v).toLocaleString('pt-BR'); }
+
+function funnelBar(label, count, maxCount, color) {
+  const pct = Math.max(5, Math.round((count / maxCount) * 100));
+  return `<div class="funnel-row">
+    <div class="funnel-label">${label}</div>
+    <div class="funnel-bar-wrap">
+      <div class="funnel-bar" style="width:${pct}%;background:${color}">${count}</div>
+    </div>
+  </div>`;
+}
+
+function miniBarChart(data) {
+  const maxVal = Math.max(...data.map(d => d.recorrente + d.monitoria + d.sleeping + d.winback));
+  return data.slice(-8).map(d => {
+    const total = d.recorrente + d.monitoria + d.sleeping + d.winback + d.churn;
+    const h = Math.max(6, Math.round((total / maxVal) * 80));
+    const grad = `linear-gradient(180deg,#16a34a 0%,#eab308 50%,#f97316 100%)`;
+    return `<div class="bar-col"><div class="bar" style="height:${h}px;background:${grad}"></div><div class="bar-label">${d.m}</div></div>`;
+  }).join('');
+}
+
+let toastTimer = null;
+function showNotify(msg) {
+  const n = document.getElementById('notify');
+  n.textContent = msg;
+  n.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => n.classList.remove('show'), 3200);
+}
+
+function setSegment(btn, seg) {
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  showNotify(`Segmento: ${seg === 'todos' ? 'Todos' : seg === 'drop' ? 'Dropshipping' : 'B2B / SaaS'}`);
+}
+
+function filterSearch(val) {
+  document.querySelectorAll('.data-table tr[data-name]').forEach(row => {
+    row.style.display = row.dataset.name.toLowerCase().includes(val.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function switchTab(btn, tabId, scopeClass) {
+  const scope = btn.closest('.' + scopeClass);
+  if (!scope) return;
+  scope.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  scope.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById(tabId);
+  if (el) el.classList.add('active');
+}
+
+// =============================================
+// VIEW: EXECUTIVO
+// =============================================
+function renderExecutivo() {
+  const sc = stateCounts();
+  const total = (sc.ativo || 0) + (sc.recorrente || 0);
+  const churnRisk = sc.winback || 0;
+  const churnedRevLost = sellers.filter(s => s.state === 'churn').reduce((a,s) => a + s.avgRevenue3m, 0);
+  const maxState = Math.max(...Object.values(sc));
+
+  const convRates = [
+    { label:'Sleep → Winback', val:'72%', color:'#9333ea' },
+    { label:'Winback → Recorrente', val:'38%', color:'#16a34a' },
+    { label:'Monitoria → Bloqueado', val:'15%', color:'#ef4444' },
+  ];
+
+  return `
+  <div class="section-title">Visão Executiva — Portfólio Geral</div>
+
+  <div class="grid grid-4 animate-in" style="margin-bottom:16px">
+    <div class="card animate-in">
+      <div class="card-header"><span class="card-title">Sellers Ativos</span><span class="card-icon">⚡</span></div>
+      <div class="big-number">${total}</div>
+      <div class="big-number-label">Ativo + Recorrente</div>
+      <div style="margin-top:10px"><span class="change-positive">▲ +4.2%</span> <span style="font-size:11px;color:var(--text-muted)">vs mês anterior</span></div>
+    </div>
+    <div class="card animate-in">
+      <div class="card-header"><span class="card-title">Risco de Churn (30d)</span><span class="card-icon">⚠️</span></div>
+      <div class="big-number" style="color:#f97316">${churnRisk}</div>
+      <div class="big-number-label">Em janela Winback</div>
+      <div style="margin-top:10px"><span style="font-size:11px;color:var(--text-muted)">Janela média restante: </span><span style="font-family:'Space Mono';font-size:13px;color:#fb923c">18 dias</span></div>
+    </div>
+    <div class="card animate-in">
+      <div class="card-header"><span class="card-title">Receita Perdida (Churn)</span><span class="card-icon">📉</span></div>
+      <div class="big-number" style="color:#f87171;font-size:26px;margin-top:4px">${formatBRL(churnedRevLost)}</div>
+      <div class="big-number-label">Últ. 30 dias — churn efetivo</div>
+      <div style="margin-top:10px"><span class="change-negative">▼ −12.1%</span> <span style="font-size:11px;color:var(--text-muted)">vs mês anterior</span></div>
+    </div>
+    <div class="card animate-in">
+      <div class="card-header"><span class="card-title">Em Monitoria</span><span class="card-icon">🔍</span></div>
+      <div class="big-number" style="color:#fbbf24">${sc.monitoria || 0}</div>
+      <div class="big-number-label">Risco de escalada</div>
+      <div style="margin-top:10px"><span style="font-size:12px;color:#f87171;font-weight:600">${sc.bloqueado || 0} bloqueados ativos</span></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Funil de Ciclo de Vida</span><span class="card-icon">🔽</span><span class="card-update">● AO VIVO</span></div>
+      <div class="funnel-container" style="margin-top:8px">
+        ${funnelBar('RECORRENTE', sc.recorrente||0, maxState, stateColors.recorrente)}
+        ${funnelBar('ATIVO',      sc.ativo||0,      maxState, stateColors.ativo)}
+        ${funnelBar('INTEGRADO',  sc.integrado||0,  maxState, stateColors.integrado)}
+        ${funnelBar('SLEEPING',   sc.sleeping||0,   maxState, stateColors.sleeping)}
+        ${funnelBar('MONITORIA',  sc.monitoria||0,  maxState, stateColors.monitoria)}
+        ${funnelBar('WINBACK',    sc.winback||0,    maxState, stateColors.winback)}
+        ${funnelBar('CHURN',      sc.churn||0,      maxState, '#555')}
+        ${funnelBar('BLOQUEADO',  sc.bloqueado||0,  maxState, stateColors.bloqueado)}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Evolução Mensal (8 meses)</span><span class="card-icon">📈</span></div>
+      <div class="bar-chart">${miniBarChart(monthlyData)}</div>
+      <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap">
+        <span style="font-size:10px;color:#16a34a">● Recorrente</span>
+        <span style="font-size:10px;color:#eab308">● Monitoria</span>
+        <span style="font-size:10px;color:#f97316">● Sleeping</span>
+        <span style="font-size:10px;color:#9333ea">● Winback</span>
+        <span style="font-size:10px;color:#555">● Churn</span>
+      </div>
+      <div style="margin-top:18px">
+        <div style="font-size:10px;font-family:'Space Mono';color:var(--text-muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.08em">Taxas de Conversão</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          ${convRates.map(r => `
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-family:'Space Mono';font-size:20px;font-weight:700;color:${r.color}">${r.val}</div>
+              <div style="font-size:9px;color:var(--text-muted);margin-top:3px">${r.label}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="forecast-card">
+    <div class="section-title" style="color:#c084fc;margin-bottom:14px">🔮 HiveMind Forecast — Próximos 30 dias</div>
+    <div class="forecast-grid">
+      <div class="forecast-item">
+        <div class="forecast-number" style="color:#f97316">7</div>
+        <div class="forecast-label">Entrarão em Sleeping</div>
+        <div class="forecast-sub">Queda de faturamento prevista</div>
+      </div>
+      <div class="forecast-item">
+        <div class="forecast-number" style="color:#9333ea">4</div>
+        <div class="forecast-label">Entrarão em Winback</div>
+        <div class="forecast-sub">CS sem contato efetivo</div>
+      </div>
+      <div class="forecast-item">
+        <div class="forecast-number" style="color:#6b7280">2</div>
+        <div class="forecast-label">Entrarão em Churn</div>
+        <div class="forecast-sub">90d sem tx + sem reativação</div>
+      </div>
+    </div>
+    <div style="margin-top:20px">
+      <div style="font-size:10px;color:var(--text-muted);font-family:'Space Mono';margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em">Acurácia do Modelo (últimos 30d)</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="flex:1;height:10px;background:var(--bg3);border-radius:5px;overflow:hidden">
+          <div style="width:84%;height:100%;background:linear-gradient(90deg,#9333ea,#f5a623);border-radius:5px"></div>
+        </div>
+        <div style="font-family:'Space Mono';font-size:16px;font-weight:700;color:#f5a623;white-space:nowrap">84% acurácia</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot-live"></div>
+    <span>Dados atualizados diariamente — Datalake sync</span>
+    <span style="margin-left:auto">HiveMind v1.0 · ${sellers.length} sellers no portfólio</span>
+  </div>`;
+}
+
+// =============================================
+// VIEW: CS
+// =============================================
+function renderCS() {
+  const sleeping  = sellers.filter(s => s.state === 'sleeping');
+  const monitoria = sellers.filter(s => s.state === 'monitoria');
+
+  const sleepRows = sleeping.map(s => {
+    const daysLeft = 30 - s.daysInState;
+    const isUrgent = daysLeft <= 10;
+    return `<tr class="${isUrgent ? 'row-critical' : ''}" data-name="${s.name}">
+      <td><strong style="color:var(--text)">${s.name}</strong></td>
+      <td><span style="font-size:10px;font-family:'Space Mono';color:var(--text-muted)">${s.segment==='drop'?'DROP':'B2B'}</span></td>
+      <td>${s.sleepReason==='inatividade'?'<span style="color:#fb923c">💤 Inatividade</span>':'<span style="color:#fbbf24">📉 Queda fat.</span>'}</td>
+      <td style="font-family:'Space Mono'">${s.daysSinceTx}d</td>
+      <td style="font-family:'Space Mono'">${s.daysInState}d</td>
+      <td style="font-family:'Space Mono';text-align:center">${s.contactAttempts}</td>
+      <td style="font-size:11px">${s.lastContact||'—'}</td>
+      <td>
+        ${isUrgent ? '<div class="priority-high" style="font-size:11px">🔴 URGENTE</div>' : '<div class="priority-med" style="font-size:11px">🟡 ATENÇÃO</div>'}
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px">${daysLeft}d p/ winback</div>
+      </td>
+      <td>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="showNotify('✅ Contato registrado: ${s.name}')">Contato</button>
+          <button class="btn btn-secondary" onclick="showNotify('📤 Escalado ao Comercial: ${s.name}')">Escalar</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const monRows = monitoria.map(s => `<tr data-name="${s.name}" class="${s.fraudEvidence?'row-critical':''}">
+    <td><strong style="color:var(--text)">${s.name}</strong>${s.fraudEvidence?'<br><span style="font-size:10px;color:#f87171">🚨 Evidência fraude</span>':''}</td>
+    <td><span style="font-size:10px;font-family:\'Space Mono\';color:var(--text-muted)">${s.segment==='drop'?'DROP':'B2B'}</span></td>
+    <td style="font-family:'Space Mono'">${s.cbRate90}%</td>
+    <td style="font-family:'Space Mono'">${s.disputeRate}%</td>
+    <td style="font-family:'Space Mono'">${s.daysInState}d</td>
+    <td>${cbGravity(s.cbRate90,s.segment)}</td>
+    <td>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="showNotify('📋 Contato registrado: ${s.name}')">Contato</button>
+        <button class="btn btn-danger" onclick="showNotify('🚨 Escalado ao Risco: ${s.name}')">→ Risco</button>
+      </div>
+    </td>
+  </tr>`).join('');
+
+  return `
+  <div class="section-title">Customer Success — Gestão de Retenção</div>
+
+  <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#f97316"></div>
+      <div><div class="kpi-val" style="color:#fb923c">${sleeping.length}</div><div class="kpi-lbl">Em Sleeping</div></div>
+    </div>
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#ef4444"></div>
+      <div><div class="kpi-val" style="color:#f87171">${sleeping.filter(s=>s.daysInState>50).length}</div><div class="kpi-lbl">Críticos (>50d)</div></div>
+    </div>
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#eab308"></div>
+      <div><div class="kpi-val" style="color:#fbbf24">${monitoria.length}</div><div class="kpi-lbl">Em Monitoria</div></div>
+    </div>
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#ef4444"></div>
+      <div><div class="kpi-val" style="color:#f87171">${monitoria.filter(s=>s.fraudEvidence).length}</div><div class="kpi-lbl">Com Fraude</div></div>
+    </div>
+  </div>
+
+  <div class="tabs cs-view">
+    <div class="tab active" onclick="switchTab(this,'tab-cs-sleeping','cs-view')">🌙 Sleeping (${sleeping.length})</div>
+    <div class="tab" onclick="switchTab(this,'tab-cs-monitoria','cs-view')">🔍 Monitoria (${monitoria.length})</div>
+  </div>
+
+  <div id="tab-cs-sleeping" class="tab-content active card" style="padding:0;overflow:hidden">
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>Seg.</th><th>Motivo</th><th>Dias s/ tx</th><th>Dias no estado</th><th>Contatos</th><th>Último contato</th><th>Prioridade</th><th>Ações</th>
+        </tr></thead>
+        <tbody>${sleepRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-cs-monitoria" class="tab-content card" style="padding:0;overflow:hidden">
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>Seg.</th><th>CB Rate 90d</th><th>Taxa Disputa</th><th>Dias Monitoria</th><th>Gravidade</th><th>Ações</th>
+        </tr></thead>
+        <tbody>${monRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// =============================================
+// VIEW: COMERCIAL
+// =============================================
+function renderComercial() {
+  const winback = sellers.filter(s => s.state === 'winback');
+  const potTotal = winback.reduce((a,s) => a + s.avgRevenue3m, 0);
+
+  const rows = winback.map(s => {
+    const daysLeft = 30 - s.daysInState;
+    const prob = Math.min(95, Math.max(8, Math.round((daysLeft/30)*80 - s.contactAttempts*4 + (s.avgRevenue3m/2000))));
+    const probClass = prob >= 60 ? 'score-high' : prob >= 35 ? 'score-mid' : 'score-low';
+    return `<tr class="${daysLeft<=5?'row-urgent':daysLeft<=10?'row-critical':''}" data-name="${s.name}">
+      <td><strong style="color:var(--text)">${s.name}</strong></td>
+      <td><span style="font-size:10px;font-family:'Space Mono';color:var(--text-muted)">${s.segment==='drop'?'DROP':'B2B'}</span></td>
+      <td>${daysPill(daysLeft)}</td>
+      <td style="font-family:'Space Mono'">${s.cbRate30}%</td>
+      <td style="font-family:'Space Mono';font-size:11px">${formatBRL(s.avgRevenue3m)}</td>
+      <td style="font-family:'Space Mono';text-align:center">${s.contactAttempts}</td>
+      <td>
+        <span class="score ${probClass}">${prob}%</span>
+        <div class="prob-bar" style="width:90px;margin-top:4px"><div class="prob-fill" style="width:${prob}%"></div></div>
+      </td>
+      <td>
+        <div class="btn-group">
+          <button class="btn btn-purple" onclick="showNotify('📨 Proposta enviada: ${s.name}')">Proposta</button>
+          <button class="btn btn-primary" onclick="showNotify('🎉 Reativação fechada: ${s.name}')">Fechado ✓</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="section-title">Comercial — Pipeline de Reativação</div>
+
+  <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#9333ea"></div>
+      <div><div class="kpi-val" style="color:#c084fc">${winback.length}</div><div class="kpi-lbl">Em Winback</div></div>
+    </div>
+    <div class="kpi-chip">
+      <div class="kpi-dot" style="background:#ef4444"></div>
+      <div><div class="kpi-val" style="color:#f87171">${winback.filter(s=>(30-s.daysInState)<=5).length}</div><div class="kpi-lbl">Críticos (&le;5d)</div></div>
+    </div>
+    <div class="kpi-chip" style="flex:2">
+      <div class="kpi-dot" style="background:#f5a623"></div>
+      <div><div class="kpi-val" style="color:#f5a623;font-size:16px">${formatBRL(potTotal)}</div><div class="kpi-lbl">Potencial mensal recuperável</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border);font-family:'Space Mono';font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em">
+      Sellers em Winback — Janela Comercial Ativa
+    </div>
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>Seg.</th><th>Janela Restante</th><th>CB 30d</th><th>Fat. médio 3m</th><th>Contatos CS</th><th>Prob. Reativação</th><th>Ações</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;padding:12px 16px;background:rgba(249,115,22,0.07);border:1px solid rgba(249,115,22,0.2);border-radius:8px;font-size:12px;color:#fb923c">
+    🟠 Sellers com fundo laranja: &le;5 dias restantes na janela comercial. Prioridade máxima.
+  </div>`;
+}
+
+// =============================================
+// VIEW: RISCO
+// =============================================
+function renderRisco() {
+  const monitoria  = sellers.filter(s => s.state === 'monitoria');
+  const bloqueados = sellers.filter(s => s.state === 'bloqueado');
+  const blockLabel = {chargeback_alto:'📊 CB Alto', fraude:'🚨 Fraude', violacao:'⚖️ Violação', inadimplencia:'💸 Inadimplência'};
+
+  const monRows = monitoria.map(s => {
+    const trend = s.cbRate30 > s.cbRate90 + 0.2
+      ? '<span class="trend-up">↑ CRESCENDO</span>'
+      : s.cbRate30 < s.cbRate90 - 0.3
+        ? '<span class="trend-down">↓ REDUZINDO</span>'
+        : '<span class="trend-stable">→ ESTÁVEL</span>';
+    const cbVal   = Math.round(s.revenue30 * (s.cbRate30/100));
+    const cbCount = Math.round(s.transactions30 * (s.cbRate30/100));
+    return `<tr data-name="${s.name}" class="${s.fraudEvidence?'row-critical':''}">
+      <td><strong style="color:var(--text)">${s.name}</strong>${s.fraudEvidence?'<br><span style="font-size:10px;color:#f87171">🚨 Evidência de fraude</span>':''}</td>
+      <td style="font-family:'Space Mono'">${s.cbRate90}%</td>
+      <td>${trend}</td>
+      <td style="font-family:'Space Mono'">${s.disputeRate}%</td>
+      <td style="font-family:'Space Mono';text-align:center">${cbCount}</td>
+      <td style="font-family:'Space Mono';font-size:11px">${formatBRL(cbVal)}</td>
+      <td style="font-family:'Space Mono'">${s.daysInState}d</td>
+      <td>${cbGravity(s.cbRate90,s.segment)}</td>
+    </tr>`;
+  }).join('');
+
+  const blkRows = bloqueados.map(s => `<tr data-name="${s.name}" class="row-critical">
+    <td><strong style="color:#f87171">${s.name}</strong></td>
+    <td>${blockLabel[s.blockReason]||s.blockReason||'—'}</td>
+    <td style="font-family:'Space Mono';font-size:11px">${s.blockDate||'—'}</td>
+    <td style="font-family:'Space Mono';color:#f87171">${s.cbRate90}%</td>
+    <td>${s.inadimplencia?'<span class="priority-high">SIM</span>':'<span class="priority-low">NÃO</span>'}</td>
+    <td>${s.fraudEvidence?'<span class="priority-high">SIM</span>':'<span class="priority-low">NÃO</span>'}</td>
+    <td style="font-family:'Space Mono';color:#f87171;font-size:11px">−${formatBRL(Math.round(s.avgRevenue3m*0.08))}</td>
+  </tr>`).join('');
+
+  return `
+  <div class="section-title">Risco & Fraude — Monitoramento de Portfólio</div>
+
+  <div style="margin-bottom:18px">
+    <div style="font-family:'Space Mono';font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">⚠️ Alertas Automáticos Ativos</div>
+    <div class="alert-item" onclick="showNotify('→ EletroFast: ação imediata recomendada')">
+      <div class="alert-dot"></div>
+      <div><strong>EletroFast</strong> — Chargeback ultrapassou 4% nos últimos 30 dias. CB atual: <strong>4.1%</strong> <span class="trend-up">↑ CRESCENDO</span>. Risco de bloqueio iminente.</div>
+    </div>
+    <div class="alert-item" onclick="showNotify('→ BeautyShop Pro: verificar disputas')">
+      <div class="alert-dot"></div>
+      <div><strong>BeautyShop Pro</strong> — Taxa de disputa acima do limite permitido: <strong>0.18%</strong>. Limite DROP: 0.15%. Investigar ordens disputadas.</div>
+    </div>
+    <div class="alert-item warn" onclick="showNotify('→ StartupFlow: inadimplência ativa')">
+      <div class="alert-dot warn"></div>
+      <div><strong>StartupFlow</strong> — Inadimplência detectada há <strong>20 dias</strong>. Limite: 30d. Bloquear preventivamente recomendado.</div>
+    </div>
+  </div>
+
+  <div class="tabs risco-view">
+    <div class="tab active" onclick="switchTab(this,'tab-risco-mon','risco-view')">🔍 Em Monitoria (${monitoria.length})</div>
+    <div class="tab" onclick="switchTab(this,'tab-risco-blk','risco-view')">🔒 Bloqueados (${bloqueados.length})</div>
+  </div>
+
+  <div id="tab-risco-mon" class="tab-content active card" style="padding:0;overflow:hidden">
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>CB Rate 90d</th><th>Tendência</th><th>Taxa Disputa</th><th>CBs/mês</th><th>Valor Total CB</th><th>Dias Monitoria</th><th>Gravidade</th>
+        </tr></thead>
+        <tbody>${monRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-risco-blk" class="tab-content card" style="padding:0;overflow:hidden">
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>Motivo Bloqueio</th><th>Data Bloqueio</th><th>CB Rate</th><th>Inadimplência</th><th>Fraude</th><th>Saldo AR (neg.)</th>
+        </tr></thead>
+        <tbody>${blkRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// =============================================
+// VIEW: PRODUTO / DADOS
+// =============================================
+function renderProduto() {
+  const avgDays = {integrado:12,ativo:28,recorrente:89,monitoria:15,sleeping:38,winback:18,churn:75,bloqueado:30};
+
+  const matrix = [
+    ['→',          'Ativo', 'Recorrente', 'Monitoria', 'Sleeping', 'Winback', 'Churn', 'Bloqueado'],
+    ['Integrado',  '78%',   '8%',         '2%',        '5%',       '—',       '—',     '1%'      ],
+    ['Ativo',      '—',     '65%',        '8%',        '18%',      '—',       '—',     '2%'      ],
+    ['Recorrente', '12%',   '—',          '5%',        '15%',      '3%',      '—',     '1%'      ],
+    ['Sleeping',   '—',     '—',          '—',         '—',        '72%',     '18%',   '2%'      ],
+    ['Winback',    '—',     '38%',        '—',         '—',        '—',       '48%',   '4%'      ],
+    ['Monitoria',  '—',     '—',          '—',         '—',        '—',       '—',     '15%'     ],
+  ];
+
+  const matrixHtml = `
+    <table class="matrix">
+      <thead><tr>${matrix[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${matrix.slice(1).map(row=>`<tr>
+          ${row.map((cell,i)=>{
+            if(i===0) return `<th style="text-align:left">${cell}</th>`;
+            const n = parseFloat(cell);
+            const cls = n>=60?'matrix-high':n>=20?'matrix-mid':n>0?'matrix-low':'';
+            return `<td class="${cls}">${cell}</td>`;
+          }).join('')}
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  const allRows = sellers.map(s=>`<tr data-name="${s.name}">
+    <td><strong style="color:var(--text)">${s.name}</strong></td>
+    <td><span style="font-size:10px;font-family:'Space Mono';color:var(--text-muted)">${s.segment==='drop'?'DROP':'B2B'}</span></td>
+    <td>${stateBadge(s.state)}</td>
+    <td style="font-family:'Space Mono'">${s.cbRate90}%</td>
+    <td style="font-family:'Space Mono'">${s.cbRate30}%</td>
+    <td style="font-family:'Space Mono';text-align:center">${s.transactions30}</td>
+    <td style="font-family:'Space Mono';font-size:11px">${formatBRL(s.avgRevenue3m)}</td>
+    <td style="font-family:'Space Mono'">${s.daysSinceTx}d</td>
+    <td style="font-family:'Space Mono'">${s.daysInState}d</td>
+  </tr>`).join('');
+
+  const eficaciaRows = [
+    { label:'CS contato ≤15d (Sleeping)', valYes:'63%', valNo:'27%', colorYes:'#16a34a', note:'Saem do Sleeping', w:63 },
+    { label:'Comercial reativação Winback', valYes:'38%', valNo:'48%→Churn', colorYes:'#9333ea', note:'Voltam ao Recorrente', w:38 },
+    { label:'Eficácia ≥2 contatos Winback', valYes:'55%', valNo:'22%', colorYes:'#3b82f6', note:'Com múltiplos contatos', w:55 },
+    { label:'Acurácia HiveMind Forecast', valYes:'84%', valNo:'16%', colorYes:'#f5a623', note:'Previsto vs realizado 30d', w:84 },
+  ];
+
+  return `
+  <div class="section-title">Produto & Dados — Inteligência do Funil</div>
+
+  <div class="grid grid-4" style="margin-bottom:16px">
+    ${Object.entries(avgDays).map(([state,days])=>`
+      <div class="card" style="padding:14px 16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div style="width:8px;height:8px;border-radius:50%;background:${stateColors[state]};flex-shrink:0"></div>
+          <div style="font-size:9px;font-family:'Space Mono';color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em">${stateLabels[state]}</div>
+        </div>
+        <div style="font-family:'Space Mono';font-size:26px;font-weight:700">${days}<span style="font-size:14px;color:var(--text-muted)">d</span></div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:3px">Tempo médio no estado</div>
+      </div>`).join('')}
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Matriz de Transição — Último Mês</div>
+      <div style="overflow-x:auto">${matrixHtml}</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:8px">Verde = transições positivas / recuperação. Vermelho = piora de estado.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Eficácia de Ações</div>
+      ${eficaciaRows.map(r=>`
+        <div class="progress-row">
+          <div class="progress-header">
+            <span>${r.label}</span>
+            <span style="color:${r.colorYes};font-weight:700">${r.valYes}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${r.w}%;background:${r.colorYes}"></div>
+          </div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:3px">${r.note}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border);font-family:'Space Mono';font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em">
+      Todos os Sellers — Visão Completa (${sellers.length})
+    </div>
+    <div class="scroll-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Seller</th><th>Segmento</th><th>Estado</th><th>CB 90d</th><th>CB 30d</th><th>Tx/mês</th><th>Fat. médio 3m</th><th>Dias s/tx</th><th>Dias no estado</th>
+        </tr></thead>
+        <tbody>${allRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot-live"></div>
+    <span>Portfólio completo visível — Acesso Produto/Dados</span>
+    <span style="margin-left:auto">${sellers.length} sellers · ${Object.keys(avgDays).length} estados monitorados</span>
+  </div>`;
+}
+
+// =============================================
+// ROUTING
+// =============================================
+const views = {
+  executivo: renderExecutivo,
+  cs:        renderCS,
+  comercial: renderComercial,
+  risco:     renderRisco,
+  produto:   renderProduto,
+};
+
+function switchProfile(profile) {
+  const main = document.getElementById('main-content');
+  main.style.opacity = '0';
+  main.style.transform = 'translateY(10px)';
+  setTimeout(() => {
+    main.innerHTML = views[profile] ? views[profile]() : '<p style="color:var(--text-muted);padding:40px">View em construção...</p>';
+    main.style.transition = 'opacity 0.35s, transform 0.35s';
+    main.style.opacity = '1';
+    main.style.transform = 'translateY(0)';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 180);
+}
+
+// Init date
+const now = new Date();
+document.getElementById('current-date').textContent = now.toLocaleDateString('pt-BR', {
+  weekday:'short', day:'2-digit', month:'short', year:'numeric'
+}).toUpperCase();
+
+// Initial render
+switchProfile('executivo');
+</script>
+</body>
+</html>
